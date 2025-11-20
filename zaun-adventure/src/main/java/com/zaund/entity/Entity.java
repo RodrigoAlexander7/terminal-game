@@ -1,7 +1,8 @@
 // the general abstract class for all (characters -> playable -  and enemys -> no playables)
 package com.zaund.entity;
 
-import com.zaund.map.*;;
+import com.zaund.map.*;
+import com.zaund.game.GameEventManager;
 
 public abstract class Entity implements Renderable, Movable {
    protected Position position;
@@ -28,9 +29,12 @@ public abstract class Entity implements Renderable, Movable {
 
    public void setPosition(int x, int y) {
       this.position = new Position(x, y);
+      GameEventManager.getInstance().notifyObservers();
    }
+   
    public void setPosition(Position position) {
       this.position = position;
+      GameEventManager.getInstance().notifyObservers();
    }
 
    public boolean isInsideMap(Map map){
@@ -74,6 +78,7 @@ public abstract class Entity implements Renderable, Movable {
          this.isAlive = false;
          onDeath();
       }
+      GameEventManager.getInstance().notifyObservers();
    }
 
    // Hook method for death behavior - subclasses can override

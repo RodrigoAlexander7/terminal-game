@@ -4,13 +4,18 @@ import com.zaund.map.*;
 import java.util.List;
 import com.zaund.entity.*;
 import com.zaund.entity.character.enemies.Enemy;
+import com.zaund.game.GameObserver;
 import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
 import org.jline.utils.InfoCmp;
 import java.io.IOException;
 
-public class ConsoleRenderer {
+public class ConsoleRenderer implements GameObserver {
    private static Terminal terminal;
+   private static ConsoleRenderer instance;
+   private Map currentMap;
+   private Entity currentPlayer;
+   private List<? extends Enemy> currentEnemies;
    
    static {
       try {
@@ -21,6 +26,13 @@ public class ConsoleRenderer {
       } catch (IOException e) {
          e.printStackTrace();
       }
+   }
+   
+   public static ConsoleRenderer getInstance() {
+      if (instance == null) {
+         instance = new ConsoleRenderer();
+      }
+      return instance;
    }
    
    public static Terminal getTerminal() {
@@ -38,6 +50,23 @@ public class ConsoleRenderer {
       if (terminal != null) {
          terminal.puts(InfoCmp.Capability.cursor_address, row, col);
          terminal.flush();
+      }
+   }
+   
+   /**
+    * Initialize the renderer with game state.
+    * This should be called once at the start of each game state.
+    */
+   public void setGameState(Map map, Entity player, List<? extends Enemy> enemies) {
+      this.currentMap = map;
+      this.currentPlayer = player;
+      this.currentEnemies = enemies;
+   }
+   
+   @Override
+   public void onGameStateChanged() {
+      if (currentMap != null && currentPlayer != null && currentEnemies != null) {
+         render(currentMap, currentPlayer, currentEnemies);
       }
    }
    

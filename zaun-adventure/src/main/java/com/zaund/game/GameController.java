@@ -19,9 +19,10 @@ public class GameController{
    protected Map map;
    protected Player player;
    protected GameState state;
-   protected ConsoleRenderer render;
+   protected ConsoleRenderer renderer;
    protected List<Enemy> enemies;
    protected InputHandler inputHandler;
+   protected GameEventManager eventManager;
 
    public GameController(){
       mapGenerator = new MapGenerator();
@@ -29,23 +30,44 @@ public class GameController{
       player = new Ekko(2,2);
       state = GameState.MENU;
       enemies = new ArrayList<Enemy>();
+      
+      // Setup Observer pattern
+      eventManager = GameEventManager.getInstance();
+      renderer = ConsoleRenderer.getInstance();
+      eventManager.addObserver(renderer);
    }
 
    public void startGame(){
       boolean running = true;
+      boolean exploringInitialized = false;
+      
       try {
          while(running){
             switch (state) {
                case MENU: 
                   Menu.printMenu();
                   Command menuCommand = InputHandler.getMenuInput();
+                  GameState previousState = state;
                   state = MenuSystem.menuHandler(menuCommand);
+                  
                   if (state == GameState.EXIT) {
                      running = false;
                   }
+                  
+                  // Reset exploring flag when leaving EXPLORING state
+                  if (previousState == GameState.EXPLORING && state != GameState.EXPLORING) {
+                     exploringInitialized = false;
+                  }
                   break;
-               case EXPLORING: 
-                  ConsoleRenderer.render(map, player, enemies);
+                  
+               case EXPLORING:
+                  // Initialize renderer state only once when entering EXPLORING
+                  if (!exploringInitialized) {
+                     renderer.setGameState(map, player, enemies);
+                     ConsoleRenderer.render(map, player, enemies);
+                     exploringInitialized = true;
+                  }
+                  
                   Command command = InputHandler.getExploringInput();
                   
                   if (command == Command.EXIT) {
@@ -53,6 +75,7 @@ public class GameController{
                      break;
                   }
                   
+                  // Movement will trigger automatic re-render via Observer pattern
                   MovementSystem.movePlayer(map, player, enemies, command);
                   break; 
                default : 
